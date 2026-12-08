@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testons ! — Reconnaissance de chiffres</title>
+<style>
+  :root {
+    --fond: #050b30;
+    --surface: #0a1440;
+    --bord: #1b2a68;
+    --clair: #cfe8ff;
+    --pervenche: #8fa8d8;
+    --texte: #ffffff;
+    --discret: #8c9bc9;
+    --incertain: #ffb547;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--fond);
+    color: var(--texte);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header { padding: 28px 40px 0; }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  .trait { width: 64px; height: 5px; background: var(--clair); margin: 14px 0 0; }
+  .auteur { margin: 12px 0 0; color: var(--discret); font-size: 14px; }
+
+  .commandes {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;
+    padding: 24px 40px 18px;
+  }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--pervenche); }
+  select {
+    appearance: none; -webkit-appearance: none;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cfe8ff' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;
+    color: var(--texte); border: 1px solid var(--bord); border-radius: 10px;
+    padding: 12px 40px 12px 14px; font: inherit; font-size: 16px; min-width: 260px; cursor: pointer;
+  }
+  select:focus-visible, button:focus-visible { outline: 2px solid var(--clair); outline-offset: 2px; }
+  button {
+    background: var(--clair); color: var(--fond); border: 0; border-radius: 10px;
+    padding: 13px 26px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  button:hover { filter: brightness(1.06); }
+  button.actif { background: transparent; color: var(--clair); box-shadow: inset 0 0 0 2px var(--clair); }
+  .pastille { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  button.actif .pastille { background: #ff5c6c; animation: battre 1.4s infinite; }
+  @keyframes battre { 50% { opacity: .35; } }
+
+  main {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px;
+    padding: 0 40px 24px;
+  }
+  .scene {
+    position: relative; background: #030722; border: 1px solid var(--bord);
+    border-radius: 14px; overflow: hidden; min-height: 360px;
+  }
+  .scene video, .scene canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  }
+  .vide {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; text-align: center;
+    color: var(--discret); padding: 20px;
+  }
+  .vide p { margin: 0; font-size: 17px; }
+  .vide strong { color: var(--clair); }
+
+  aside {
+    background: var(--surface); border: 1px solid var(--bord); border-radius: 14px;
+    padding: 20px; display: flex; flex-direction: column; gap: 18px; min-height: 0;
+  }
+  aside h2 { margin: 0; font-size: 15px; color: var(--pervenche); font-weight: 600; }
+  #liste { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; overflow: auto; }
+  .chiffre {
+    width: 72px; padding: 10px 0 8px; border-radius: 10px; text-align: center;
+    background: rgba(207, 232, 255, .08); border: 1px solid rgba(207, 232, 255, .35);
+  }
+  .chiffre b { display: block; font-size: 34px; line-height: 1; color: var(--clair); }
+  .chiffre span { font-size: 12px; color: var(--discret); }
+  .chiffre.doute { border-color: rgba(255, 181, 71, .5); background: rgba(255, 181, 71, .08); }
+  .chiffre.doute b { color: var(--incertain); }
+  .rien { color: var(--discret); font-size: 14px; margin: 0; }
+  .stats { margin-top: auto; display: grid; gap: 8px; font-size: 13px; color: var(--discret); }
+  .stats div { display: flex; justify-content: space-between; }
+  .stats b { color: var(--texte); font-weight: 600; }
+  .legende { display: flex; gap: 14px; font-size: 12px; color: var(--discret); }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  #message {
+    margin: 0 40px 14px; padding: 12px 16px; border-radius: 10px; font-size: 14px;
+    background: rgba(255, 92, 108, .12); border: 1px solid rgba(255, 92, 108, .45); color: #ffd3d8;
+  }
+
+  .segments { display: flex; gap: 8px; height: 6px; }
+  .segments span { flex: 1; background: #16225c; }
+  .segments span:nth-child(-n+3) { background: var(--clair); }
+
+  @media (max-width: 860px) {
+    header, .commandes { padding-left: 20px; padding-right: 20px; }
+    main { grid-template-columns: 1fr; padding: 0 20px 20px; }
+    .scene { min-height: 56vw; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Créer une IA maison, c’est possible ?</h1>
+  <div class="trait"></div>
+  <p class="auteur">Reconnaissance de chiffres manuscrits en direct · Arthur Perret 27mD</p>
+</header>
+
+<section class="commandes">
+  <label>Modèle
+    <select id="choixModele"><option>Chargement…</option></select>
+  </label>
+  <label id="blocCamera" hidden>Caméra
+    <select id="choixCamera"></select>
+  </label>
+  <button id="bouton" type="button"><span class="pastille"></span><span id="texteBouton">Webcam</span></button>
+</section>
+
+<p id="message" hidden></p>
+
+<main>
+  <div class="scene">
+    <video id="video" playsinline muted></video>
+    <canvas id="calque"></canvas>
+    <div class="vide" id="vide">
+      <svg width="150" height="120" viewBox="0 0 150 120" aria-hidden="true">
+        <g stroke="#2a3a80" stroke-width="2">
+          <path d="M20 20L75 10M20 20L75 45M20 20L75 80M20 20L75 110M20 60L75 10M20 60L75 45M20 60L75 80M20 60L75 110M20 100L75 10M20 100L75 45M20 100L75 80M20 100L75 110M75 10L130 40M75 45L130 40M75 80L130 40M75 110L130 40M75 10L130 85M75 45L130 85M75 80L130 85M75 110L130 85"/>
+        </g>
+        <g fill="#8fa8d8">
+          <circle cx="20" cy="20" r="9"/><circle cx="20" cy="60" r="9"/><circle cx="20" cy="100" r="9"/>
+          <circle cx="75" cy="10" r="9"/><circle cx="75" cy="45" r="9"/><circle cx="75" cy="80" r="9"/><circle cx="75" cy="110" r="9"/>
+          <circle cx="130" cy="40" r="9"/><circle cx="130" cy="85" r="9"/>
+        </g>
+      </svg>
+      <p>Choisis un modèle, puis clique sur <strong>Webcam</strong>.</p>
+    </div>
+  </div>
+
+  <aside>
+    <h2>Chiffres détectés</h2>
+    <div id="liste"><p class="rien">—</p></div>
+    <div class="legende">
+      <span><i style="background:var(--clair)"></i>sûr ≥ 70 %</span>
+      <span><i style="background:var(--incertain)"></i>incertain</span>
+    </div>
+    <div class="stats">
+      <div>Modèle actif <b id="statModele">—</b></div>
+      <div>Temps d’analyse <b id="statDuree">—</b></div>
+      <div>Images par seconde <b id="statFps">—</b></div>
+    </div>
+  </aside>
+</main>
+
+<div class="segments" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+<script>
+const SEUIL = 0.70;
+const LARGEUR_ANALYSE = 1280;
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), calque = $("calque"), ctx = calque.getContext("2d");
+const capture = document.createElement("canvas");
+
+let flux = null, enMarche = false, resultat = null, derniersTemps = [];
+let iphoneProposé = false;
+const _modelesPrets = new Set();
+
+function afficherMessage(texte) {
+  $("message").textContent = texte || "";
+  $("message").hidden = !texte;
+}
+
+function formaterConfiance(c) {
+  return c >= 0.9995 ? ">99,9 %" : (c * 100).toFixed(1).replace(".", ",") + " %";
+}
+
+async function chargerModeles() {
+  try {
+    const r = await fetch("/api/modeles");
+    const { modeles, par_defaut } = await r.json();
+    $("choixModele").innerHTML = modeles
+      .map((m) => `<option value="${m}" ${m === par_defaut ? "selected" : ""}>${m}</option>`)
+      .join("");
+  } catch {
+    afficherMessage("Le serveur Python ne répond pas. Lance d’abord : python scripts/webcam/interface_web.py");
+  }
+}
+
+async function listerCameras(idActif) {
+  const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  $("choixCamera").innerHTML = cameras
+    .map((c, i) => `<option value="${c.deviceId}" ${c.deviceId === idActif ? "selected" : ""}>${c.label || "Caméra " + (i + 1)}</option>`)
+    .join("");
+  $("blocCamera").hidden = cameras.length < 2;
+  return cameras;
+}
+
+async function demarrer(deviceId) {
+  arreterFlux();
+  const video_ = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  if (deviceId) video_.deviceId = { exact: deviceId };
+  flux = await navigator.mediaDevices.getUserMedia({ video: video_, audio: false });
+  video.srcObject = flux;
+  await video.play();
+
+  const idActif = flux.getVideoTracks()[0].getSettings().deviceId;
+  const cameras = await listerCameras(idActif);
+
+  // Première fois : si l'iPhone (Continuity Camera) est disponible, on le prend.
+  if (!iphoneProposé && !deviceId) {
+    iphoneProposé = true;
+    const iphone = cameras.find((c) => /iphone/i.test(c.label));
+    if (iphone && iphone.deviceId !== idActif) return demarrer(iphone.deviceId);
+  }
+
+  $("vide").hidden = true;
+  if (!enMarche) { enMarche = true; boucle(); }
+}
+
+function arreterFlux() {
+  if (flux) flux.getTracks().forEach((t) => t.stop());
+  flux = null;
+}
+
+function arreter() {
+  enMarche = false;
+  arreterFlux();
+  video.srcObject = null;
+  resultat = null;
+  ctx.clearRect(0, 0, calque.width, calque.height);
+  $("vide").hidden = false;
+  majBouton();
+  afficherListe([]);
+  $("statModele").textContent = $("statDuree").textContent = $("statFps").textContent = "—";
+}
+
+function majBouton() {
+  $("bouton").classList.toggle("actif", enMarche);
+  $("texteBouton").textContent = enMarche ? "Arrêter" : "Webcam";
+}
+
+async function boucle() {
+  majBouton();
+  while (enMarche) {
+    if (!video.videoWidth) { await new Promise((r) => setTimeout(r, 50)); continue; }
+    const echelle = Math.min(1, LARGEUR_ANALYSE / video.videoWidth);
+    capture.width = Math.round(video.videoWidth * echelle);
+    capture.height = Math.round(video.videoHeight * echelle);
+    capture.getContext("2d").drawImage(video, 0, 0, capture.width, capture.height);
+    const image = await new Promise((r) => capture.toBlob(r, "image/jpeg", 0.9));
+    const modele = $("choixModele").value;
+
+    if (!_modelesPrets.has(modele)) $("statModele").textContent = "chargement…";
+    try {
+      const r = await fetch(`/api/analyser?modele=${encodeURIComponent(modele)}`, { method: "POST", body: image });
+      const donnees = await r.json();
+      if (!r.ok) throw new Error(donnees.erreur || "Erreur inconnue");
+      if (!enMarche) break;
+      _modelesPrets.add(donnees.modele);
+      resultat = donnees;
+      afficherMessage("");
+      dessiner();
+      afficherListe(donnees.chiffres);
+      $("statModele").textContent = donnees.modele;
+      $("statDuree").textContent = donnees.duree_ms + " ms";
+      const t = performance.now();
+      derniersTemps = [...derniersTemps.filter((x) => t - x < 2000), t];
+      $("statFps").textContent = (derniersTemps.length / 2).toFixed(1);
+    } catch (e) {
+      afficherMessage(e instanceof TypeError ? "Le serveur Python ne répond pas (est-il toujours lancé ?)." : e.message);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
+function dessiner() {
+  calque.width = video.videoWidth;
+  calque.height = video.videoHeight;
+  ctx.clearRect(0, 0, calque.width, calque.height);
+  if (!resultat) return;
+  const k = calque.width / resultat.largeur;
+  const epaisseur = Math.max(3, calque.width / 400);
+  const police = Math.max(14, calque.width / 85);
+  ctx.font = `700 ${police}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  ctx.lineJoin = "round";
+
+  for (const c of resultat.chiffres) {
+    const couleur = c.confiance >= SEUIL ? "#cfe8ff" : "#ffb547";
+    const x = c.x * k, y = c.y * k, l = c.largeur * k, h = c.hauteur * k, m = 6 * k;
+    ctx.strokeStyle = couleur;
+    ctx.lineWidth = epaisseur;
+    ctx.strokeRect(x - m, y - m, l + 2 * m, h + 2 * m);
+
+    const texte = `${c.chiffre}  ${formaterConfiance(c.confiance)}`;
+    const lt = ctx.measureText(texte).width + police * 0.8;
+    const ht = police * 1.45;
+    const yt = Math.max(0, y - m - ht - 4);
+    ctx.fillStyle = "rgba(5, 11, 48, 0.88)";
+    ctx.fillRect(x - m, yt, lt, ht);
+    ctx.fillStyle = couleur;
+    ctx.fillText(texte, x - m + police * 0.4, yt + police * 1.08);
+  }
+}
+
+// Ordre de lecture : ligne par ligne, puis de gauche à droite.
+function ordreDeLecture(chiffres) {
+  const tries = [...chiffres].sort((a, b) => a.y - b.y);
+  const lignes = [];
+  for (const c of tries) {
+    const ligne = lignes.find((l) => Math.abs(l.centre - (c.y + c.hauteur / 2)) < c.hauteur * 0.6);
+    if (ligne) ligne.chiffres.push(c);
+    else lignes.push({ centre: c.y + c.hauteur / 2, chiffres: [c] });
+  }
+  return lignes.flatMap((l) => l.chiffres.sort((a, b) => a.x - b.x));
+}
+
+function afficherListe(chiffres) {
+  if (!chiffres.length) { $("liste").innerHTML = `<p class="rien">${enMarche ? "Aucun chiffre pour l’instant" : "—"}</p>`; return; }
+  $("liste").innerHTML = ordreDeLecture(chiffres)
+    .map((c) => `<div class="chiffre ${c.confiance >= SEUIL ? "" : "doute"}"><b>${c.chiffre}</b><span>${formaterConfiance(c.confiance)}</span></div>`)
+    .join("");
+}
+
+$("bouton").addEventListener("click", async () => {
+  if (enMarche) return arreter();
+  afficherMessage("");
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return afficherMessage("Ouvre la page via http://localhost:8000 (pas en double-cliquant sur le fichier) pour que le navigateur autorise la caméra.");
+  }
+  try {
+    await demarrer();
+  } catch (e) {
+    arreter();
+    afficherMessage(e.name === "NotAllowedError"
+      ? "Accès à la caméra refusé. Autorise la caméra pour ce site dans le navigateur (et dans Réglages Système › Confidentialité › Caméra)."
+      : "Impossible d’ouvrir la caméra : " + e.message);
+  }
+});
+
+$("choixCamera").addEventListener("change", (e) => demarrer(e.target.value).catch((err) => afficherMessage(err.message)));
+$("choixModele").addEventListener("change", () => { if (enMarche) $("statModele").textContent = "chargement…"; });
+window.addEventListener("resize", dessiner);
+
+chargerModeles();
+</script>
+</body>
+</html>

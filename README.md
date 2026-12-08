@@ -88,6 +88,17 @@ Top-N et `Best_COLOR_MAP` pour la matrice de confusion.
 | Calculer les chiffres moyens MNIST | `scripts/visualisation/analyser_chiffres_moyens.py` |
 | Régénérer les synthèses Cascade Top-N | `scripts/visualisation/generer_rapports_cascade_md.py` |
 | Reconnaître les chiffres avec la webcam | `scripts/webcam/reconnaissance_webcam.py` |
+| Interface web : choisir un modèle et tester avec la webcam ou l'iPhone | `scripts/webcam/interface_web.py` |
+
+Ouvrir l'interface web (la page s'ouvre sur http://localhost:8000) :
+
+```bash
+.venv/bin/python scripts/webcam/interface_web.py
+```
+
+Choisir le modèle, puis cliquer sur « Webcam ». Sur un Mac, l'iPhone apparaît
+dans la liste « Caméra » grâce à Continuity Camera ; il est choisi
+automatiquement s'il est disponible. Les images restent sur l'ordinateur.
 
 Afficher le plan de l'étude jusqu'à 128 filtres sans lancer d'entraînement :
 
